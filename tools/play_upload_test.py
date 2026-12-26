@@ -39,6 +39,12 @@ class PlayUploadTest(unittest.TestCase):
                 self.assertIn("already on qa", output.getvalue())
                 self.assertFalse(any(method == "PUT" for method, _ in sent))
                 play_upload.upload("app.nur.daily", bundle.name, 62, "internal", "none", watch=True)
+                tracks["tracks"][1]["track"] = "wear:internal"
+                play_upload.upload("app.nur.daily", bundle.name, 62, "internal", "none", watch=True)
+                self.assertTrue(any(method == "PUT" and url.endswith("/tracks/wear%3Ainternal") for method, url in sent))
+                tracks["tracks"].pop()
+                with self.assertRaisesRegex(RuntimeError, "It lists: qa"):
+                    play_upload.upload("app.nur.daily", bundle.name, 62, "internal", "none", watch=True)
             self.assertIn(("PUT", play_upload.API_ROOT + "/applications/app.nur.daily/edits/1/tracks/wear%3Aqa"), sent)
         finally:
             play_upload.request, play_upload.access_token = originals

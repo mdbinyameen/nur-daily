@@ -12,8 +12,8 @@ import urllib.error
 import urllib.request
 
 TRACKS = ("internal", "alpha", "beta", "production")
-# Google names internal testing "qa" and gives watches their own tracks. Closed watch tracks have custom names.
-WATCH_TRACKS = {"internal": "wear:qa", "beta": "wear:beta", "production": "wear:production"}
+# Watches have their own tracks. Closed watch tracks have custom names.
+WATCH_TRACKS = {"internal": "wear:internal", "beta": "wear:beta", "production": "wear:production"}
 SCOPE = "https://www.googleapis.com/auth/androidpublisher"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 API_ROOT = "https://androidpublisher.googleapis.com/androidpublisher/v3"
@@ -101,8 +101,11 @@ def upload(package, bundle, version_code, track, service_account, dry_run=False,
     edit_id = edit["id"]
     existing = request(f"{root}/{edit_id}/tracks", token)
     names = [entry["track"] for entry in existing.get("tracks", [])]
-    if track == "internal" and "internal" not in names and "qa" in names:
-        track = "qa"
+    # Google calls internal testing "internal" or "qa", so use the name it lists for this app.
+    if track not in names and track.replace("internal", "qa") in names:
+        track = track.replace("internal", "qa")
+    if watch and track not in names:
+        raise RuntimeError(f"Google Play has no {track} track. It lists: {', '.join(names)}")
     codes = {
         entry["track"]: {int(code) for release in entry.get("releases", []) for code in release.get("versionCodes", [])}
         for entry in existing.get("tracks", [])
